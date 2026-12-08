@@ -239,8 +239,8 @@ public class DefaultAlgoliaPdfTextExtractor implements AlgoliaAssetRequestExtend
         } else {
             int chunkCount = this.handleWords(tokens, originalRecord, wordLimit, attributeName);
             // Split the record if overall size is over the threshold.
-            // The original stays on the request until after LLM enrichment. Bulk indexing saves
-            // that same record object, so enrichment has to land on it before it is removed.
+            // The original stays on the request until after LLM enrichment so that enrichment lands on
+            // it and on the chunks. Callers save request.getAlgoliaRecords(), which then holds only the chunks.
             if (splitOversizedRecords && text.length() > this.splitTextThresholdChars) {
                 oversizedSplit = true;
                 for (int chunk = 1; chunk <= chunkCount; chunk++) {
@@ -256,7 +256,7 @@ public class DefaultAlgoliaPdfTextExtractor implements AlgoliaAssetRequestExtend
         }
 
         // LLM enrichment — always uses the full extracted text, regardless of splitting.
-        // The original record is still on the request here, which is the record bulk indexing saves.
+        // The original record is still on the request here.
         this.enrichWithLlm(request, asset, text, settings);
         if (oversizedSplit) {
             request.retainRecord(originalRecord);
