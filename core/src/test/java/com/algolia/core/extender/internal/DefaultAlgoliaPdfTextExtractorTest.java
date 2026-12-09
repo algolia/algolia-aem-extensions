@@ -25,6 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -259,5 +263,145 @@ public class DefaultAlgoliaPdfTextExtractorTest {
 
         assertEquals("one two three", this.algoliaRecord.get("pdfText"));
         assertEquals("/content/dam/a/b.pdf", this.algoliaRecord.get("path"));
+    }
+
+    // ==================== When the text is split, and into how many records ====================
+
+    private static final String PDF_PATH = "/content/dam/a/b.pdf";
+
+    /** Counts written to the asset by the extractor, as {@code <count>:<preview>}. */
+    private final List<String> countWrites = new ArrayList<>();
+
+    /** {@code n} words of 1,500 characters each, so the text is over the default 10,240 character threshold from 7 words. */
+    private static String words(int n) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            text.append('w').append(i).append("x".repeat(1500)).append(' ');
+        }
+        return text.toString().trim();
+    }
+
+    private AlgoliaRequest extract(String text, int threshold, Map<String, String> settings, boolean preview) {
+        when(this.config.split_text_threshold_chars()).thenReturn(threshold);
+        DefaultAlgoliaPdfTextExtractor extractor = new DefaultAlgoliaPdfTextExtractor(
+                this.resolverFactory, this.pdfTextExtractor, this.cryptoSupport, null, this.config, null);
+        AlgoliaRequest realRequest = new AlgoliaRequest(PDF_PATH, null);
+        realRequest.setPreview(preview);
+        realRequest.addRecord(new AlgoliaRecord(PDF_PATH));
+        realRequest.setExtenderSettings(new ExtenderSettings(settings, List.of()));
+        when(this.pdfTextExtractor.extractText(this.asset)).thenReturn(text);
+        when(this.asset.getMimeType()).thenReturn(MIME_TYPE_PDF);
+        lenient().when(this.asset.getPath()).thenReturn(PDF_PATH);
+        this.countWrites.clear();
+        try (MockedStatic<AlgoliaUtil> util = mockStatic(AlgoliaUtil.class)) {
+            util.when(() -> AlgoliaUtil.handleSplitRecordCount(anyInt(), anyString(), any(), anyBoolean(), any()))
+                    .thenAnswer(invocation -> {
+                        this.countWrites.add(invocation.getArgument(0) + ":" + invocation.getArgument(3));
+                        return null;
+                    });
+            extractor.augmentAlgoliaRequest(realRequest, this.asset);
+        }
+        return realRequest;
+    }
+
+    private static List<String> idsOf(AlgoliaRequest request) {
+        return request.getAlgoliaRecords().stream().map(AlgoliaRecord::getObjectID).toList();
+    }
+
+    @Test
+    void testTurningOffSplitOversizedRecordsKeepsOneRecordAndWritesNoCount() {
+        // U6 by configuration: a text that was split before is now kept whole, so the base record is what is saved.
+        AlgoliaRequest request = this.extract(words(8), DefaultAlgoliaPdfTextExtractor.RECORD_SIZE_LIMIT,
+                Map.of("wordSizeLimit", "2", "splitOversizedRecords", "false"), false);
+
+        assertEquals(List.of(PDF_PATH), idsOf(request));
+        assertTrue(request.getRetainedRecords().isEmpty());
+        assertTrue(!request.isPdfTextSplittingAttempted());
+        assertTrue(this.countWrites.isEmpty());
+        assertEquals(4, request.getAlgoliaRecords().get(0).keySet().stream().filter(k -> k.startsWith("pdfText")).count(),
+                "the text is still partitioned into numbered attributes");
+    }
+
+    @Test
+    void testATextThatShrankBelowTheThresholdIsNoLongerSplit() {
+        // U8: 6 words of 1,500 characters are 9,000 characters, under the 10,240 threshold.
+        AlgoliaRequest request = this.extract(words(6), DefaultAlgoliaPdfTextExtractor.RECORD_SIZE_LIMIT,
+                Map.of("wordSizeLimit", "2"), false);
+
+        assertEquals(List.of(PDF_PATH), idsOf(request));
+        assertTrue(!request.isPdfTextSplittingAttempted());
+        assertTrue(this.countWrites.isEmpty());
+    }
+
+    @Test
+    void testTheCountWrittenIsTheNumberOfChunksWhateverItWasBefore() {
+        // U6 / U7: the same asset with a longer and then a shorter text.
+        AlgoliaRequest longer = this.extract(words(8), DefaultAlgoliaPdfTextExtractor.RECORD_SIZE_LIMIT,
+                Map.of("wordSizeLimit", "1"), false);
+        assertEquals(8, longer.getAlgoliaRecords().size());
+        assertEquals(List.of("8:false"), this.countWrites);
+
+        AlgoliaRequest shorter = this.extract(words(8), DefaultAlgoliaPdfTextExtractor.RECORD_SIZE_LIMIT,
+                Map.of("wordSizeLimit", "4"), false);
+        assertEquals(2, shorter.getAlgoliaRecords().size());
+        assertEquals(List.of("2:false"), this.countWrites);
+    }
+
+    @Test
+    void testTheWordLimitDecidesTheNumberOfChunksAndANumberOfWordsWithinItIsNeverSplit() {
+        // 8 words, 12,000 characters, over the threshold.
+        assertEquals(8, this.extract(words(8), 10240, Map.of("wordSizeLimit", "1"), false).getAlgoliaRecords().size());
+        assertEquals(4, this.extract(words(8), 10240, Map.of("wordSizeLimit", "2"), false).getAlgoliaRecords().size());
+        assertEquals(2, this.extract(words(8), 10240, Map.of("wordSizeLimit", "4"), false).getAlgoliaRecords().size());
+        // Characterisation: as many words as the limit is one text attribute, however long it is.
+        AlgoliaRequest within = this.extract(words(8), 10240, Map.of("wordSizeLimit", "8"), false);
+        assertEquals(List.of(PDF_PATH), idsOf(within));
+        assertTrue(this.countWrites.isEmpty());
+    }
+
+    @Test
+    void testTheSplitThresholdDecidesWhetherALongTextIsSplit() {
+        assertEquals(8, this.extract(words(8), 10240, Map.of("wordSizeLimit", "1"), false).getAlgoliaRecords().size());
+        assertEquals(List.of(PDF_PATH),
+                idsOf(this.extract(words(8), 50000, Map.of("wordSizeLimit", "1"), false)));
+        // A threshold under the 1,024 minimum is raised to it.
+        assertEquals(List.of(PDF_PATH),
+                idsOf(this.extract("short text of three", 10, Map.of("wordSizeLimit", "1"), false)));
+    }
+
+    @Test
+    void testOneWordMoreThanTheLimitMakesASecondChunkOfOneWord() {
+        // Exact boundary: 3 words with a limit of 3 are one attribute, with a limit of 2 they are chunks of 2 and 1.
+        String text = ("a" + "x".repeat(600) + " b" + "x".repeat(600) + " c" + "x".repeat(600));
+        AlgoliaRequest atLimit = this.extract(text, 1024, Map.of("wordSizeLimit", "3"), false);
+        assertEquals(List.of(PDF_PATH), idsOf(atLimit));
+
+        AlgoliaRequest overLimit = this.extract(text, 1024, Map.of("wordSizeLimit", "2"), false);
+        assertEquals(List.of(PDF_PATH + "_0", PDF_PATH + "_1"), idsOf(overLimit));
+        assertEquals(2, ((String) overLimit.getAlgoliaRecords().get(0).get("pdfText")).split(" ").length);
+        assertEquals(1, ((String) overLimit.getAlgoliaRecords().get(1).get("pdfText")).split(" ").length);
+        assertEquals(List.of("2:false"), this.countWrites);
+    }
+
+    @Test
+    void testTheCountIsWrittenForTheIndexOfTheRequest() {
+        this.extract(words(8), 10240, Map.of("wordSizeLimit", "2"), true);
+        assertEquals(List.of("4:true"), this.countWrites);
+
+        this.extract(words(8), 10240, Map.of("wordSizeLimit", "2"), false);
+        assertEquals(List.of("4:false"), this.countWrites);
+    }
+
+    @Test
+    void testEveryChunkKeepsThePathAndOnlyItsOwnTextPartition() {
+        AlgoliaRequest request = this.extract(words(8), 10240, Map.of("wordSizeLimit", "2"), false);
+
+        for (AlgoliaRecord chunk : request.getAlgoliaRecords()) {
+            assertEquals(PDF_PATH, chunk.get("path"));
+            assertTrue(chunk.get("pdfText") instanceof String);
+            assertTrue(chunk.keySet().stream().noneMatch(k -> k.matches("pdfText\\d+")), chunk.keySet().toString());
+        }
+        // Chunk n carries words 2n and 2n+1.
+        assertTrue(((String) request.getAlgoliaRecords().get(3).get("pdfText")).startsWith("w6x"));
     }
 }
