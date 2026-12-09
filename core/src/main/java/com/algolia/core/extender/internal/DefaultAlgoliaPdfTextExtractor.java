@@ -262,8 +262,9 @@ public class DefaultAlgoliaPdfTextExtractor implements AlgoliaAssetRequestExtend
             request.retainRecord(originalRecord);
             request.getAlgoliaRecords()
                     .removeIf(algoliaRecord -> algoliaRecord.getObjectID().equals(originalObjectID));
+            // The chunks go to the publish or the preview index, and each has its own count on the asset.
             AlgoliaUtil.handleSplitRecordCount(request.getAlgoliaRecords().size(), asset.getPath(),
-                    AlgoliaExceptionHandler.SplitRecordAction.ADD, this.resolverFactory);
+                    AlgoliaExceptionHandler.SplitRecordAction.ADD, request.isPreview(), this.resolverFactory);
             request.setPdfTextSplittingAttempted(true);
         }
     }

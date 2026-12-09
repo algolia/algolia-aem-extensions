@@ -147,6 +147,30 @@ public class DefaultAlgoliaPdfTextExtractorTest {
     }
 
     @Test
+    void splitCountIsStoredForTheIndexTheRequestWritesTo() {
+        for (boolean preview : new boolean[]{false, true}) {
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < 3; i++) {
+                text.append("chunk").append(i).append(' ').append("x".repeat(4000)).append(' ');
+            }
+            AlgoliaRequest realRequest = new AlgoliaRequest("/content/dam/a/b.pdf", null);
+            realRequest.setPreview(preview);
+            realRequest.addRecord(new AlgoliaRecord("/content/dam/a/b.pdf"));
+            realRequest.setExtenderSettings(new ExtenderSettings(Map.of("wordSizeLimit", "2"), List.of()));
+            when(this.pdfTextExtractor.extractText(this.asset)).thenReturn(text.toString().trim());
+            when(this.asset.getMimeType()).thenReturn(MIME_TYPE_PDF);
+            when(this.asset.getPath()).thenReturn("/content/dam/a/b.pdf");
+
+            try (MockedStatic<AlgoliaUtil> util = mockStatic(AlgoliaUtil.class)) {
+                this.algoliaPdfTextExtractor.augmentAlgoliaRequest(realRequest, this.asset);
+
+                util.verify(() -> AlgoliaUtil.handleSplitRecordCount(3, "/content/dam/a/b.pdf",
+                        AlgoliaExceptionHandler.SplitRecordAction.ADD, preview, this.resolverFactory));
+            }
+        }
+    }
+
+    @Test
     void splitRecordsKeepAttributesWrittenBeforeTheSplit() {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < 3; i++) {
