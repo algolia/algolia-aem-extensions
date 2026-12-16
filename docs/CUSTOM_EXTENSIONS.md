@@ -179,7 +179,7 @@ Put new classes in the `core` module, next to the reference implementations, or 
 
 ## Ship and select the service
 
-1. Build and deploy with the commands in [Installation](INSTALLATION.md#build-and-install).
+1. Build and deploy with the commands in [Installation](INSTALLATION.md#install).
 2. Confirm the component is active in the OSGi console and that it is registered under the extender interface you implemented.
 3. Open the indexer Cloud Service configuration, **Advanced** tab, and select the service in **Page Request Extender Services**, **Asset Request Extender Services**, or both. The lists are multi-select.
 4. If the service implements `ConfigurableRequestExtender`, expand its row under **Extension Settings** and fill in the fields. Drag the row to set when it runs relative to the other selected extenders.

@@ -34,7 +34,7 @@ Guides for this package live in [`docs/`](docs/):
 
 | Guide | Topics |
 |-------|--------|
-| [Installation](docs/INSTALLATION.md) | Prerequisites, Maven build, deploy profiles, selecting services, backward compatibility, tests |
+| [Installation](docs/INSTALLATION.md) | Prerequisites, On-Prem/AMS and AEMaaCS installation, Maven build, selecting services, backward compatibility, tests |
 | [PDF Text Extractor](docs/PDF_TEXT.md) | `pdfText` attributes, word-size limit, 10 KB record splitting |
 | [Tags Extractor](docs/TAGS.md) | Tag property and attribute prefix on pages and assets |
 | [Property Value Introspector](docs/INTROSPECTOR.md) | Abort indexing when a JCR property equals a configured value |
@@ -48,7 +48,13 @@ mvn -N exec:exec@docs-pdf
 
 `npm run docs:pdf` runs the same script.
 
-The file is written to `docs/pdf/Algolia-AEM-Extensions-Documentation-v1.2.0.pdf`.
+The file is written to `docs/pdf/Algolia-AEM-Extensions-Documentation-v2.0.0.pdf`.
+
+## Installation
+
+For On-Premises and Adobe Managed Services, install the distributable content package in [`distribution/`](distribution/) through AEM Package Manager. No Maven build is required.
+
+For AEM as a Cloud Service, add this repository as an External Repository in Cloud Manager (`https://github.com/algolia/algolia-aem-extensions.git`) and deploy it through a Cloud Manager pipeline. See the [Installation Guide](docs/INSTALLATION.md) for both paths.
 
 ## How to build
 

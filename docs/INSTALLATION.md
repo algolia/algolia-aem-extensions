@@ -1,6 +1,6 @@
 # Installation Guide
 
-How to build and install the **Algolia AEM Extensions** package (`algolia-aem-extensions.all`) so the reference indexing extenders and introspector are available to the Algolia Connector for Adobe Experience Manager.
+How to install the **Algolia AEM Extensions** package (`algolia-aem-extensions.all`) so the reference indexing extenders and introspector are available to the Algolia Connector for Adobe Experience Manager.
 
 > **This package does not index content by itself.** Install and configure [`algolia-aem-indexer`](https://github.com/algolia/algolia-aem-indexer) first. The services in this project run during the indexer’s page and asset indexing and depend on APIs the indexer provides.
 
@@ -14,7 +14,7 @@ How to build and install the **Algolia AEM Extensions** package (`algolia-aem-ex
 2. [Supported versions and runtimes](#supported-versions-and-runtimes)
 3. [Before you start](#before-you-start)
 4. [Modules](#modules)
-5. [Build and install](#build-and-install)
+5. [Install](#install)
 6. [Select the services](#select-the-services)
 7. [Backward compatibility](#backward-compatibility)
 8. [Testing](#testing)
@@ -40,8 +40,8 @@ The extractors are request extenders. The introspector is a separate hook that c
 
 | | |
 |---|---|
-| **AEM version** | 6.5+ (AEM SDK API `2025.12`) |
-| **Java** | 11 or newer, for the Maven build |
+| **AEM version** | 6.5+ (AEM SDK API `2026.6`) |
+| **Java** | 21 or newer, for the Maven build |
 | **Indexer dependency** | `algolia-aem-indexer.core` **5.0.0** or newer. 5.0.0 is required because this package imports `com.algolia.connector.core.inference` (LLM enrichment) and `com.algolia.connector.core.extender` (Extension Settings), both of which are only exported from 5.0.0 onward. |
 | **Installation and runtime** | On-premises, Adobe Managed Services, and AEM as a Cloud Service |
 
@@ -53,7 +53,7 @@ The PDF extractor also embeds Apache OpenNLP `opennlp-tools` **2.5.0**, used to 
 
 1. Install `algolia-aem-indexer.all` **5.0.0 or newer** and upload a valid Algolia license. Indexing stays inactive until the license is in place. Extension Settings, Introspector Settings, and LLM enrichment are indexer features; this package will not resolve against an older indexer core.
 2. Create an indexer Cloud Service configuration and assign it to the sites or DAM folders you index.
-3. Host `algolia-aem-indexer.core` where this project’s Maven build can resolve it. The core module declares it as a compile dependency:
+3. Only if you build this project from source: the core module declares `algolia-aem-indexer.core` as a compile dependency:
 
 ```xml
 <dependency>
@@ -63,9 +63,9 @@ The PDF extractor also embeds Apache OpenNLP `opennlp-tools` **2.5.0**, used to 
 </dependency>
 ```
 
-The indexer project documents how to install that JAR in a local or private Maven repository.
+The repository includes a local Maven repository under `repository/` so the build resolves this artifact without a private Nexus. If you adapt the build, host `algolia-aem-indexer.core` in your own local or private Maven repository as described in the indexer project.
 
-You need Maven 3.3.9 or newer.
+You need Maven 3.9.0 or newer only when building from source.
 
 ---
 
@@ -80,9 +80,35 @@ An `it.tests` module is present for HTTP integration tests against a running AEM
 
 ---
 
-## Build and install
+## Install
 
-From the project root:
+Choose the installation method for your AEM hosting model. On-Premises and Adobe Managed Services customers install the ready-made content package; AEM as a Cloud Service customers deploy this repository through Cloud Manager. A Maven build is only needed for local development or when you customize the package.
+
+### On-Premises and Adobe Managed Services
+
+A distributable content package is committed to the [`distribution/`](../distribution) directory of this repository:
+
+`distribution/algolia-aem-extensions.all-2.0.0.zip`
+
+A matching `.sha256` file is provided alongside it. Maven is not required.
+
+1. Install the Indexer package first, as described in [Before you start](#before-you-start).
+2. In AEM Package Manager (`/crx/packmgr`), upload `algolia-aem-extensions.all-2.0.0.zip` on the instances that run indexing (at minimum the Author instance; install on Publish as well if it indexes). Apply the same package to every instance in the environment.
+3. Click **Install** and wait for the bundle `algolia-aem-extensions.core` to become active in the OSGi console.
+4. Continue with [Select the services](#select-the-services).
+
+### AEM as a Cloud Service
+
+Use Cloud Manager’s built-in External Repository support instead of running Maven locally:
+
+1. In Cloud Manager, add an External Repository pointing to `https://github.com/algolia/algolia-aem-extensions.git`.
+2. Include that repository in your program’s pipeline (or create a pipeline that builds and deploys it).
+3. Run the pipeline. Cloud Manager builds the container package and deploys it to the selected environment.
+4. Confirm the `algolia-aem-extensions.core` bundle is active and continue with [Select the services](#select-the-services).
+
+### Build from source
+
+For local development or customizations, build and optionally deploy with Maven from the project root:
 
 ```bash
 mvn clean install
@@ -90,9 +116,9 @@ mvn clean install
 
 That builds the core bundle and the `all` package. The installable file is:
 
-`all/target/algolia-aem-extensions.all-1.2.0.zip`
+`all/target/algolia-aem-extensions.all-2.0.0.zip`
 
-### Deploy to a local author
+Deploy to a local author:
 
 ```bash
 mvn clean install -PautoInstallSinglePackage
@@ -123,6 +149,8 @@ mvn clean install -PautoInstallPackage
 ```
 
 Default connection settings are `localhost:4502` (author) and `localhost:4503` (publish), with user `admin` / `admin`. Override them with `aem.host`, `aem.port`, `aem.publish.host`, `aem.publish.port`, `sling.user`, `sling.password`, `vault.user`, and `vault.password`.
+
+When you cut a release, copy the built `all/target/algolia-aem-extensions.all-<version>.zip` and its `.sha256` into `distribution/` so the distributable stays in step with the source.
 
 ---
 
