@@ -44,6 +44,13 @@
         <mockito.version>5.23.0</mockito.version>
         <componentGroupName>Algolia AEM Extensions</componentGroupName>
     </properties>
+    <repositories>
+        <repository>
+            <id>algolia-maven-local-repo</id>
+            <name>Algolia Connector Local Dependencies Repository</name>
+            <url>file://${maven.multiModuleProjectDirectory}/repository</url>
+        </repository>
+    </repositories>
     <build>
         <plugins>
             <!-- Maven Release Plugin -->
