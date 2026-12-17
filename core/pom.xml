@@ -99,6 +99,9 @@ Import-Package: javax.annotation;version=0.0.0,*
             <artifactId>algolia-aem-indexer.core</artifactId>
             <version>5.0.0-SNAPSHOT</version>
             <type>jar</type>
+            <!-- Provided at runtime by the Algolia AEM Indexer package installed in AEM.
+                 Resolved from https://packages.algolia.com (publish algolia-aem-indexer.core first). -->
+            <scope>provided</scope>
         </dependency>
 
         <!-- Apache PDF Box dependencies -->

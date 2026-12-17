@@ -133,6 +133,12 @@ be put in use when writing integration tests for AEM.
 
 ## Maven settings
 
-The project comes with the auto-public repository configured. To setup the repository in your Maven settings, refer to:
+Algolia AEM packages are distributed through a private Maven repository at
+`https://d2vrobmnllo54u.cloudfront.net` (`releases` and `snapshots`). Access is read-only and requires a token issued
+by Algolia. See [Maven settings](docs/INSTALLATION.md#maven-settings) for the `settings.xml` snippet.
+
+The Adobe public repository is also required:
 
     http://helpx.adobe.com/experience-manager/kb/SetUpTheAdobeMavenRepository.html
+
+Maintainers publish through GitHub Actions (see [Publishing](docs/INSTALLATION.md#publishing-maintainers)).

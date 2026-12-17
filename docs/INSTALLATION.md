@@ -275,8 +275,68 @@ Test classes live under `src/main/java` and must match `*IT.java`.
 
 ## Maven settings
 
-The project expects Adobe’s public Maven repository. To add it to your settings, follow [Set up the Adobe Maven repository](http://helpx.adobe.com/experience-manager/kb/SetUpTheAdobeMavenRepository.html).
+The project expects two Maven repositories:
 
+1. Adobe’s public Maven repository. Follow [Set up the Adobe Maven repository](http://helpx.adobe.com/experience-manager/kb/SetUpTheAdobeMavenRepository.html).
+2. The Algolia private repository at `https://d2vrobmnllo54u.cloudfront.net` (`/releases` and `/snapshots`), which hosts the
+   `com.algolia` artifacts, including `algolia-aem-indexer.core`. The repository declarations are already in the
+   project `pom.xml`; you only need to provide credentials.
+
+Ask your Algolia contact for a read-only access token (a user name such as `cust-<your-company>` and a secret).
+Provide it through environment variables so the secret is never committed or stored in a file:
+
+```xml
+<!-- ~/.m2/settings.xml -->
+<settings>
+  <servers>
+    <server>
+      <id>algolia-releases</id>
+      <username>${env.ALGOLIA_PACKAGES_USER}</username>
+      <password>${env.ALGOLIA_PACKAGES_TOKEN}</password>
+    </server>
+    <server>
+      <id>algolia-snapshots</id>
+      <username>${env.ALGOLIA_PACKAGES_USER}</username>
+      <password>${env.ALGOLIA_PACKAGES_TOKEN}</password>
+    </server>
+  </servers>
+</settings>
+```
+
+```bash
+export ALGOLIA_PACKAGES_USER=cust-your-company
+export ALGOLIA_PACKAGES_TOKEN=<secret>
+```
+
+Verify access:
+
+```bash
+curl -fsS -u "$ALGOLIA_PACKAGES_USER:$ALGOLIA_PACKAGES_TOKEN" \
+  -o /dev/null -w '%{http_code}\n' \
+  https://d2vrobmnllo54u.cloudfront.net/releases/com/algolia/canary/canary-probe/1.0.0/canary-probe-1.0.0.pom   # 200
+```
+
+Notes:
+
+- Tokens are read-only and scoped to the `com.algolia` group. Snapshot access is granted only when requested.
+- Rotate or revoke tokens by contacting Algolia; revocation is immediate.
+- Never use a shared/administrator token in CI; request a dedicated token per customer or pipeline.
+
+### Publishing (maintainers)
+
+`.github/workflows/build-publish.yml` builds on every PR/push and publishes on release tags (`vX.Y.Z`, which must
+match the POM version) and on `develop` when the version is a `-SNAPSHOT`. Add these in **Settings > Secrets and
+variables > Actions** (or in a `packages` environment, to require approval before publishing):
+
+| Secret | Value |
+|---|---|
+| `ALGOLIA_PACKAGES_USER` | A Reposilite user with read+write on `com/algolia` (e.g. `ci-publisher`) |
+| `ALGOLIA_PACKAGES_TOKEN` | That user's secret |
+
+This project compiles against `algolia-aem-indexer.core` (`provided` scope), which must already be published to the
+snapshots repository.
+
+To release: set the POM version to `X.Y.Z`, merge, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
 ---
 
 **Related docs**

@@ -8,6 +8,38 @@
     <version>2.0.0</version>
     <name>Algolia AEM Extensions</name>
     <description>Algolia AEM Extensions</description>
+
+    <!-- Algolia private Maven repository (Reposilite). Credentials are supplied through the
+         Maven server ids below; see docs/INSTALLATION.md ("Maven settings"). -->
+    <distributionManagement>
+        <repository>
+            <id>algolia-releases</id>
+            <name>Algolia Releases</name>
+            <url>https://d2vrobmnllo54u.cloudfront.net/releases</url>
+        </repository>
+        <snapshotRepository>
+            <id>algolia-snapshots</id>
+            <name>Algolia Snapshots</name>
+            <url>https://d2vrobmnllo54u.cloudfront.net/snapshots</url>
+        </snapshotRepository>
+    </distributionManagement>
+    <repositories>
+        <repository>
+            <id>algolia-releases</id>
+            <name>Algolia Releases</name>
+            <url>https://d2vrobmnllo54u.cloudfront.net/releases</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+        <repository>
+            <id>algolia-snapshots</id>
+            <name>Algolia Snapshots</name>
+            <url>https://d2vrobmnllo54u.cloudfront.net/snapshots</url>
+            <releases><enabled>false</enabled></releases>
+            <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+    </repositories>
+
     <modules>
         <module>all</module>
         <module>core</module>
