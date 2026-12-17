@@ -86,22 +86,34 @@ Choose the installation method for your AEM hosting model. On-Premises and Adobe
 
 ### On-Premises and Adobe Managed Services
 
-A distributable content package is committed to the [`distribution/`](../distribution) directory of this repository:
+Algolia publishes each release as a GitHub Release asset on this repository. A copy of the current package is also committed to the [`distribution/`](../distribution) directory:
 
 `distribution/algolia-aem-extensions.all-2.0.0.zip`
 
 A matching `.sha256` file is provided alongside it. Maven is not required.
 
 1. Install the Indexer package first, as described in [Before you start](#before-you-start).
-2. In AEM Package Manager (`/crx/packmgr`), upload `algolia-aem-extensions.all-2.0.0.zip` on the instances that run indexing (at minimum the Author instance; install on Publish as well if it indexes). Apply the same package to every instance in the environment.
-3. Click **Install** and wait for the bundle `algolia-aem-extensions.core` to become active in the OSGi console.
-4. Continue with [Select the services](#select-the-services).
+2. Download `algolia-aem-extensions.all-2.0.0.zip` and its `.sha256` from the repository’s **Releases** page (GitHub Release assets), or use the copy in `distribution/`.
+3. In AEM Package Manager (`/crx/packmgr`), upload `algolia-aem-extensions.all-2.0.0.zip` on the instances that run indexing (at minimum the Author instance; install on Publish as well if it indexes). Apply the same package to every instance in the environment.
+4. Click **Install** and wait for the bundle `algolia-aem-extensions.core` to become active in the OSGi console.
+5. Continue with [Select the services](#select-the-services).
 
 ### AEM as a Cloud Service
 
-Use Cloud Manager’s built-in External Repository support instead of running Maven locally:
+Use Cloud Manager’s repository connection instead of running Maven locally. Cloud Manager supports both an **External Repository** (public repository URL) and a **Private Repository** (private or authenticated repository).
+
+#### External Repository
 
 1. In Cloud Manager, add an External Repository pointing to `https://github.com/algolia/algolia-aem-extensions.git`.
+2. Include that repository in your program’s pipeline (or create a pipeline that builds and deploys it).
+3. Run the pipeline. Cloud Manager builds the container package and deploys it to the selected environment.
+4. Confirm the `algolia-aem-extensions.core` bundle is active and continue with [Select the services](#select-the-services).
+
+#### Private Repository
+
+Use a Private Repository when you deploy from a private fork or mirror, or when your Cloud Manager configuration requires authenticated Git access.
+
+1. In Cloud Manager, add a Private Repository pointing to the Git URL of your private repository and supply the required credentials or access token.
 2. Include that repository in your program’s pipeline (or create a pipeline that builds and deploys it).
 3. Run the pipeline. Cloud Manager builds the container package and deploys it to the selected environment.
 4. Confirm the `algolia-aem-extensions.core` bundle is active and continue with [Select the services](#select-the-services).
@@ -150,7 +162,7 @@ mvn clean install -PautoInstallPackage
 
 Default connection settings are `localhost:4502` (author) and `localhost:4503` (publish), with user `admin` / `admin`. Override them with `aem.host`, `aem.port`, `aem.publish.host`, `aem.publish.port`, `sling.user`, `sling.password`, `vault.user`, and `vault.password`.
 
-When you cut a release, copy the built `all/target/algolia-aem-extensions.all-<version>.zip` and its `.sha256` into `distribution/` so the distributable stays in step with the source.
+When you publish a GitHub Release, the release workflow builds `all/target/algolia-aem-extensions.all-<version>.zip`, creates its `.sha256`, and attaches both files as release assets. Keep the committed `distribution/` copy in step with tagged releases.
 
 ---
 

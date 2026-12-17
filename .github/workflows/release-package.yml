@@ -1,0 +1,59 @@
+name: Build and Attach Content Package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build content package
+        run: mvn --batch-mode --no-transfer-progress clean package
+
+      - name: Prepare release asset and checksum
+        run: |
+          set -euo pipefail
+          mkdir -p distribution
+          zip_path=$(find all/target -maxdepth 1 -name 'algolia-aem-extensions.all-*.zip' | head -n 1)
+          test -n "$zip_path"
+          cp "$zip_path" distribution/
+          asset=$(basename "$zip_path")
+          (cd distribution && sha256sum "$asset" > "$asset.sha256")
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: algolia-aem-extensions-content-package
+          path: |
+            distribution/algolia-aem-extensions.all-*.zip
+            distribution/algolia-aem-extensions.all-*.zip.sha256
+          if-no-files-found: error
+
+      - name: Attach package to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          asset=$(basename "$(find all/target -maxdepth 1 -name 'algolia-aem-extensions.all-*.zip' | head -n 1)")
+          gh release upload "${{ github.event.release.tag_name }}" \
+            "distribution/$asset" "distribution/$asset.sha256" --clobber

@@ -52,9 +52,9 @@ The file is written to `docs/pdf/Algolia-AEM-Extensions-Documentation-v2.0.0.pdf
 
 ## Installation
 
-For On-Premises and Adobe Managed Services, install the distributable content package in [`distribution/`](distribution/) through AEM Package Manager. No Maven build is required.
+For On-Premises and Adobe Managed Services, download the distributable content package from the repository’s **Releases** page (GitHub Release assets) and install it through AEM Package Manager. A copy of the current package is also committed in [`distribution/`](distribution/). No Maven build is required.
 
-For AEM as a Cloud Service, add this repository as an External Repository in Cloud Manager (`https://github.com/algolia/algolia-aem-extensions.git`) and deploy it through a Cloud Manager pipeline. See the [Installation Guide](docs/INSTALLATION.md) for both paths.
+For AEM as a Cloud Service, connect this repository in Cloud Manager using an External Repository (public URL `https://github.com/algolia/algolia-aem-extensions.git`) or a Private Repository (private/authenticated Git URL), then deploy it through a Cloud Manager pipeline. See the [Installation Guide](docs/INSTALLATION.md) for both paths.
 
 ## How to build
 
