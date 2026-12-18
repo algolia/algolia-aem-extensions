@@ -347,3 +347,4 @@ To release: set the POM version to `X.Y.Z`, merge, then `git tag vX.Y.Z && git p
 | [Tags Extractor](TAGS.md) | Tag property and prefix on pages and assets |
 | [Property Value Introspector](INTROSPECTOR.md) | Abort indexing on a JCR property value |
 | [Custom extensions](CUSTOM_EXTENSIONS.md) | Writing and registering your own extender or introspector |
+| [Set up your project (Adobe Cloud Manager)](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-manager/content/getting-started/project-creation/project-setup) | Cloud Manager project setup, including password-protected Maven repositories |
