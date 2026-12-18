@@ -63,7 +63,7 @@ The PDF extractor also embeds Apache OpenNLP `opennlp-tools` **2.5.0**, used to 
 </dependency>
 ```
 
-The repository includes a local Maven repository under `repository/` so the build resolves this artifact without a private Nexus. If you adapt the build, host `algolia-aem-indexer.core` in your own local or private Maven repository as described in the indexer project.
+The build resolves this artifact from the Algolia private Maven repository. See [Maven settings](#maven-settings) for the required credentials.
 
 You need Maven 3.9.0 or newer only when building from source.
 
@@ -347,3 +347,4 @@ To release: set the POM version to `X.Y.Z`, merge, then `git tag vX.Y.Z && git p
 | [Tags Extractor](TAGS.md) | Tag property and prefix on pages and assets |
 | [Property Value Introspector](INTROSPECTOR.md) | Abort indexing on a JCR property value |
 | [Custom extensions](CUSTOM_EXTENSIONS.md) | Writing and registering your own extender or introspector |
+| [Set up your project (Adobe Cloud Manager)](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-manager/content/getting-started/project-creation/project-setup) | Cloud Manager project setup, including password-protected Maven repositories |

@@ -38,11 +38,6 @@
             <releases><enabled>false</enabled></releases>
             <snapshots><enabled>true</enabled></snapshots>
         </repository>
-        <repository>
-            <id>algolia-maven-local-repo</id>
-            <name>Algolia Connector Local Dependencies Repository</name>
-            <url>file://${maven.multiModuleProjectDirectory}/repository</url>
-        </repository>
     </repositories>
 
     <modules>
