@@ -63,7 +63,7 @@ The PDF extractor also embeds Apache OpenNLP `opennlp-tools` **2.5.0**, used to 
 </dependency>
 ```
 
-The repository includes a local Maven repository under `repository/` so the build resolves this artifact without a private Nexus. If you adapt the build, host `algolia-aem-indexer.core` in your own local or private Maven repository as described in the indexer project.
+The build resolves this artifact from the Algolia private Maven repository. See [Maven settings](#maven-settings) for the required credentials.
 
 You need Maven 3.9.0 or newer only when building from source.
 
