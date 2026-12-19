@@ -4,6 +4,7 @@ import com.algolia.connector.core.AlgoliaResourceIntrospector.Outcome;
 import com.algolia.connector.core.extender.ExtenderConfigField;
 import com.algolia.connector.core.extender.ExtenderSettings;
 import org.apache.sling.api.resource.Resource;
+import org.apache.sling.api.resource.ResourceWrapper;
 import org.apache.sling.api.resource.ValueMap;
 import org.apache.sling.api.wrappers.ValueMapDecorator;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,6 +87,25 @@ class DefaultAlgoliaPropertyValueIntrospectorTest {
         this.properties.put("cq:robotsTags", "noindex");
         Outcome outcome = run("cq:robotsTags", "String", "noindex");
         assertEquals(ABORT, outcome);
+    }
+
+    @Test
+    void aVersionedPageThatReportsTheLivePathIsReadFromItsVersionedContent() {
+        Resource content = mock(Resource.class);
+        when(content.getValueMap()).thenReturn(new ValueMapDecorator(Map.of("cq:robotsTags", "noindex")));
+        Resource versioned = new ResourceWrapper(this.resource) {
+            @Override
+            public String getPath() {
+                return "/content/site/en/live-page";
+            }
+
+            @Override
+            public Resource getChild(String relPath) {
+                return "jcr:content".equals(relPath) ? content : null;
+            }
+        };
+
+        assertEquals(ABORT, this.introspector.introspect(versioned, settings("cq:robotsTags", "String", "noindex")));
     }
 
     @Test

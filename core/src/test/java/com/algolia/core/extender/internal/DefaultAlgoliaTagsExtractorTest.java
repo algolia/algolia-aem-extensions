@@ -8,6 +8,7 @@ import com.algolia.connector.core.extender.ExtenderSettings;
 import com.day.cq.dam.api.Asset;
 import com.day.cq.wcm.api.Page;
 import org.apache.sling.api.resource.Resource;
+import org.apache.sling.api.resource.ResourceWrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -122,5 +123,27 @@ public class DefaultAlgoliaTagsExtractorTest {
         this.algoliaTagsExtractor.augmentAlgoliaRequest(this.request, this.page);
 
         assertEquals(List.of("News"), this.algoliaAssetRecord.get("topic"));
+    }
+
+    @Test
+    void testTagsOfAVersionedPageAreParsedFromItsVersionedResource() {
+        Resource versioned = new ResourceWrapper(this.resource) {
+            @Override
+            public String getPath() {
+                return "/content/dam/x/y";
+            }
+        };
+        when(this.request.getExtenderSettings()).thenReturn(ExtenderSettings.empty());
+        when(this.request.getResource()).thenReturn(versioned);
+        when(this.request.getAlgoliaRecords()).thenReturn(this.records);
+        doAnswer(invocation -> {
+            AlgoliaRecord record = invocation.getArgument(1);
+            record.addAttribute("topic", new ArrayList<>(List.of("Published tag")));
+            return null;
+        }).when(this.tagsParserService).parse(eq(versioned), any(AlgoliaRecord.class), eq("cq:tags"));
+
+        this.algoliaTagsExtractor.augmentAlgoliaRequest(this.request, this.page);
+
+        assertEquals(List.of("Published tag"), this.algoliaAssetRecord.get("topic"));
     }
 }

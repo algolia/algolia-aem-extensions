@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
@@ -81,5 +82,28 @@ public class PdfTextExtractorTest {
             when(this.asset.getOriginal()).thenReturn(this.original);
             assertNotNull(this.pdfTextExtractor.extractText(this.asset));
         }
+    }
+
+    @Test
+    void testTheTextOfTheOriginalRenditionIsExtractedWhateverVersionItBelongsTo() throws Exception {
+        byte[] pdf;
+        try (PDDocument real = new PDDocument(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            real.addPage(page);
+            try (org.apache.pdfbox.pdmodel.PDPageContentStream content = new org.apache.pdfbox.pdmodel.PDPageContentStream(real, page)) {
+                content.beginText();
+                content.setFont(new org.apache.pdfbox.pdmodel.font.PDType1Font(
+                        org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA), 12);
+                content.newLineAtOffset(20, 700);
+                content.showText("Published text");
+                content.endText();
+            }
+            real.save(out);
+            pdf = out.toByteArray();
+        }
+        when(this.asset.getOriginal()).thenReturn(this.original);
+        when(this.original.getStream()).thenReturn(new java.io.ByteArrayInputStream(pdf));
+
+        assertEquals("Published text", this.pdfTextExtractor.extractText(this.asset).trim());
     }
 }

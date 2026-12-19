@@ -6,6 +6,7 @@ import com.algolia.connector.core.domain.AlgoliaRequest;
 import com.algolia.connector.core.extender.ExtenderSettings;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ValueMap;
+import org.apache.sling.api.resource.ResourceWrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,6 +55,21 @@ class DefaultAlgoliaGeoLocationExtractorTest {
                 .lat());
         assertEquals(-74.006, resolve(fragment(Map.of("latitude", 40.7128, "longitude", -74.006)))
                 .lng());
+    }
+
+    @Test
+    void readsTheCoordinatesOfAVersionedFragmentThatReportsTheLivePath() {
+        final Resource versioned = new ResourceWrapper(fragment(Map.of("latitude", 40.7128, "longitude", -74.006))) {
+            @Override
+            public String getPath() {
+                return "/content/dam/site/advisors/live-jane";
+            }
+        };
+
+        final DefaultAlgoliaGeoLocationExtractor.Coordinates coordinates = resolve(versioned);
+
+        assertEquals(40.7128, coordinates.lat());
+        assertEquals(-74.006, coordinates.lng());
     }
 
     @Test
